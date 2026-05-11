@@ -1,0 +1,24 @@
+#cloud-config
+# Runtime cloud-init: this is what configures the VM each time it boots
+# from our custom image. Replace the ssh key with your own pubkey.
+hostname: sre-lab-vm
+
+users:
+  - name: sre
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIor5e6OqZ7HB0VUTKwwI2Wcmp6FiI3J+XjXXIV4chSp 
+
+package_update: false  # image is already baked; skip apt to boot fast
+
+write_files:
+  - path: /etc/lab-runtime
+    content: |
+      provisioned-by-cloud-init
+    permissions: "0644"
+
+runcmd:
+  - [ sh, -c, "echo 'Cloud-init runcmd executed at '$(date) >> /var/log/lab-init.log" ]
+
+final_message: "SRE lab VM up after $UPTIME seconds. Login as: sre"

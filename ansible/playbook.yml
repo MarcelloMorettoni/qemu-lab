@@ -1,0 +1,63 @@
+---
+- name: Customize Ubuntu cloud image
+  hosts: all
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Wait for cloud-init to finish on first boot
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: yes
+        cache_valid_time: 3600
+
+    - name: Install baseline tooling
+      ansible.builtin.apt:
+        name:
+          - htop
+          - tmux
+          - jq
+          - curl
+          - net-tools
+          - chrony
+        state: present
+
+    - name: Set custom MOTD identifying the image
+      ansible.builtin.copy:
+        dest: /etc/motd
+        content: |
+          ================================================
+            SRE Lab Image
+            Built: {{ ansible_date_time.iso8601 }}
+            Base:  Ubuntu {{ ansible_distribution_version }}
+          ================================================
+        mode: "0644"
+
+    - name: Tune fs.file-max (example sysctl change baked into image)
+      ansible.posix.sysctl:
+        name: fs.file-max
+        value: "2097152"
+        state: present
+        sysctl_set: yes
+        reload: yes
+
+    - name: Create the sre user (default login at runtime)
+      ansible.builtin.user:
+        name: sre
+        shell: /bin/bash
+        groups: sudo
+        append: yes
+
+    - name: Drop a marker so we can prove this image was customized
+      ansible.builtin.copy:
+        dest: /etc/sre-lab-image
+        content: "built-by-ansible\n"
+        mode: "0644"
+
+    - name: Ensure chrony is enabled
+      ansible.builtin.systemd:
+        name: chrony
+        enabled: yes

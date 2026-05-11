@@ -1,0 +1,8 @@
+#cloud-config
+users:
+  - name: packer
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    lock_passwd: false
+    plain_text_passwd: packer
+    shell: /bin/bash
+ssh_pwauth: true
